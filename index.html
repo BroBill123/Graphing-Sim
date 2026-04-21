@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graph Explorer</title>
+<style>
+:root{
+  --bg:#fff;--bg2:#f5f7fa;--bg3:#edf0f6;
+  --b:rgba(0,0,0,.09);--b2:rgba(0,0,0,.17);
+  --t:#0f172a;--t2:#475569;--t3:#94a3b8;
+  --r:7px;--rl:11px;--mono:'Courier New',Courier,monospace;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;
+  --b:rgba(255,255,255,.08);--b2:rgba(255,255,255,.15);
+  --t:#e6edf3;--t2:#8b949e;--t3:#484f58;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:13px;line-height:1.5;padding:22px 18px;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-size:21px;font-weight:600;margin-bottom:3px;letter-spacing:-.4px}
+.sub{font-size:11px;color:var(--t3);margin-bottom:18px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}
+.tab{padding:4px 11px;border-radius:var(--r);border:1px solid var(--b2);background:transparent;color:var(--t2);cursor:pointer;font:11px/1.3 var(--mono);transition:.12s}
+.tab:hover{background:var(--bg2)}
+.opt-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.opt-cb{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t2);cursor:pointer;user-select:none;white-space:nowrap}
+.opt-cb input{cursor:pointer;accent-color:#7c3aed;width:13px;height:13px}
+.main{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+.cv-col{flex-shrink:0}
+canvas{display:block;border-radius:var(--r);border:1px solid var(--b)}
+#coords{font:10px/1 var(--mono);color:var(--t3);height:13px;margin-top:4px}
+.info-col{flex:1;min-width:220px}
+.eq-box{background:var(--bg2);border-radius:var(--rl);border:1px solid var(--b);border-left:3px solid #888;padding:11px 14px;margin-bottom:9px}
+.eq-live{font:500 18px/1.4 var(--mono);margin-bottom:3px;word-break:break-word}
+.eq-ov{font:400 13px/1.4 var(--mono);margin-bottom:3px;word-break:break-word;display:none}
+.eq-tpl{font:10px var(--mono);color:var(--t3)}
+.desc{font-size:11px;color:var(--t2);line-height:1.75;margin-bottom:9px}
+.fcard{background:var(--bg2);border-radius:var(--rl);border:1px solid var(--b);padding:10px 13px}
+.fhd{font-size:10px;color:var(--t3);margin-bottom:6px;letter-spacing:.4px}
+.fr{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--b);font-size:11px;gap:6px}
+.fr:last-child{border-bottom:none}
+.fk{color:var(--t2);flex-shrink:0}.fv{color:var(--t);font:500 11px/1.4 var(--mono);text-align:right;word-break:break-word}
+.ov-strip{display:flex;align-items:center;gap:6px;margin-bottom:14px;flex-wrap:wrap;padding:8px 12px;background:var(--bg2);border-radius:var(--r);border:1px solid var(--b)}
+.ov-label{font-size:11px;color:var(--t2);flex-shrink:0}
+.ov-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.ov-tab{padding:3px 9px;border-radius:var(--r);border:1px solid var(--b2);background:transparent;color:var(--t3);cursor:pointer;font:10px/1.3 var(--mono);transition:.12s}
+.ov-tab:hover{background:var(--bg3)}
+.sec-hd{font-size:10px;color:var(--t3);margin-bottom:8px;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.sec-badge{font:10px var(--mono);padding:2px 7px;border-radius:10px;border:1px solid var(--b2);color:var(--t2)}
+.slgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:8px 24px;margin-bottom:14px}
+.pm{}.ptop{display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px;align-items:center}
+.pname{color:var(--t2)}.pright{display:flex;align-items:center;gap:5px}
+.pval{font:600 11px/1 var(--mono)}
+.anim-btn{width:20px;height:17px;border:1px solid var(--b2);border-radius:4px;background:transparent;color:var(--t3);cursor:pointer;font-size:8px;padding:0;flex-shrink:0;line-height:1;transition:.12s}
+.anim-btn:hover{background:var(--bg2)}
+.prange{display:flex;justify-content:space-between;font-size:9px;color:var(--t3);margin-top:1px}
+input[type=range]{width:100%;cursor:pointer;display:block;margin:2px 0}
+.tglbtn{display:block;width:100%;text-align:left;padding:5px 10px;border-radius:var(--r);border:1px solid var(--b2);background:var(--bg2);cursor:pointer;font:11px var(--mono);color:var(--t);transition:.12s}
+.tglbtn:hover{background:var(--bg3)}
+.ov-sec{margin-bottom:14px}
+.tbl-wrap{margin-bottom:16px;overflow-x:auto}
+.tbl{border-collapse:collapse;font:11px/1.4 var(--mono);min-width:240px}
+.tbl th{padding:5px 14px;border-bottom:1px solid var(--b2);font-weight:600;color:var(--t2);text-align:right;white-space:nowrap;background:var(--bg2)}
+.tbl th:first-child{text-align:left}.tbl td{padding:4px 14px;border-bottom:1px solid var(--b);text-align:right;color:var(--t)}
+.tbl td:first-child{text-align:left;color:var(--t2)}.tbl tr:last-child td{border-bottom:none}
+.tbl .und{color:var(--t3);font-style:italic}
+.act-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.act-btn{font-size:11px;color:var(--t2);background:transparent;border:1px solid var(--b2);border-radius:var(--r);padding:4px 14px;cursor:pointer;transition:.12s}
+.act-btn:hover{background:var(--bg2)}.act-btn.hidden{display:none}
+footer{margin-top:28px;font-size:10px;color:var(--t3);border-top:1px solid var(--b);padding-top:12px;line-height:1.9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Graph Explorer</h1>
+  <p class="sub">Sliders &mdash; Animation &mdash; Overlay &mdash; Domain &amp; range &mdash; Table of values &mdash; Improper fractions</p>
+
+  <div class="topbar">
+    <div class="tabs" id="tabs"></div>
+    <div class="opt-row">
+      <label class="opt-cb" title="Show values as improper fractions (e.g. 1.5 → 3/2)">
+        <input type="checkbox" id="frac-cb"> Fractions
+      </label>
+      <label class="opt-cb" title="Highlight domain and range as coloured bands on the axes">
+        <input type="checkbox" id="dr-cb" checked> Domain &amp; range
+      </label>
+      <label class="opt-cb" title="Show a table of (x, y) values">
+        <input type="checkbox" id="tbl-cb"> Table of values
+      </label>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="cv-col">
+      <canvas id="cv" width="440" height="440"></canvas>
+      <div id="coords"></div>
+    </div>
+    <div class="info-col">
+      <div class="eq-box" id="eq-box">
+        <div class="eq-live" id="eq-live"></div>
+        <div class="eq-ov"  id="eq-ov"></div>
+        <div class="eq-tpl" id="eq-tpl"></div>
+      </div>
+      <p class="desc" id="desc"></p>
+      <div class="fcard">
+        <div class="fhd">Key properties</div>
+        <div id="facts"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ov-strip">
+    <span class="ov-label">Overlay:</span>
+    <div class="ov-tabs" id="ov-tabs"></div>
+  </div>
+
+  <div class="sec-hd">Primary &nbsp;<span class="sec-badge" id="sec-name"></span></div>
+  <div class="slgrid" id="sliders"></div>
+
+  <div class="ov-sec hidden" id="ov-sec">
+    <div class="sec-hd">Overlay &nbsp;<span class="sec-badge" id="ov-sec-name"></span></div>
+    <div class="slgrid" id="ov-sliders"></div>
+  </div>
+
+  <div class="tbl-wrap hidden" id="tbl-wrap"></div>
+
+  <div class="act-row">
+    <button class="act-btn" id="rst">Reset primary</button>
+    <button class="act-btn hidden" id="ov-rst">Reset overlay</button>
+    <button class="act-btn hidden" id="stop-anim">&#9632; Stop animation</button>
+  </div>
+
+  <footer>
+    <strong>Animation:</strong> click ▶ on any primary slider to sweep it smoothly back and forth (5 s cycle). &nbsp;
+    <strong>Overlay:</strong> select a second function type to compare — drawn as a dashed curve with its own parameter sliders. &nbsp;
+    <strong>Domain &amp; range:</strong> coloured bands on the axes — solid = restricted, dashed = all real numbers, open circle = excluded point. &nbsp;
+    <strong>Fractions:</strong> tick to display all values as improper fractions where possible (denominator ≤ 20). &nbsp;
+    <strong>Table:</strong> x from −5 to 5; &ldquo;—&rdquo; means undefined or out of domain.
+  </footer>
+</div>
+
+<script>
+// ============================================================
+//  Constants
+// ============================================================
+const CS=440,RNG=10,SC=CS/(2*RNG);
+const tx=x=>(x+RNG)*SC, ty=y=>(RNG-y)*SC;
+const RND=n=>Math.round(n*100)/100;
+const ABS=n=>Math.abs(n);
+
+// ============================================================
+//  Fraction display
+// ============================================================
+let FM=false;
+document.getElementById('frac-cb').addEventListener('change',e=>{FM=e.target.checked;render();});
+function gcd(a,b){return b<.0001?a:gcd(b,a%b);}
+function D(x){
+  if(!FM)return String(RND(x));
+  if(x===0)return'0';
+  const neg=x<0,ax=ABS(x),ri=RND(ax);
+  if(Number.isInteger(ri)&&ABS(ri-ax)<.001)return(neg?'−':'')+ri;
+  let bn=1,bd=1,be=Infinity;
+  for(let d=1;d<=20;d++){const n=Math.round(ax*d),e=ABS(ax-n/d);if(e<be){be=e;bn=n;bd=d;}if(e<1e-9)break;}
+  if(be>.005)return String(RND(x));
+  const g=gcd(bn,bd),n=bn/g,d=bd/g;
+  return(neg?'−':'')+n+(d===1?'':'/'+d);
+}
+function DA(x){return D(ABS(RND(x)));}
+function DP(x){const s=D(x);return FM&&s.includes('/')?'('+s+')':s;}
+function DAP(x){const s=DA(x);return FM&&s.includes('/')?'('+s+')':s;}
+
+// ============================================================
+//  Graph types
+// ============================================================
+const TYPES=[
+  {id:'line',      label:'Line',        col:'#0ea5e9'},
+  {id:'parabola',  label:'Parabola',    col:'#7c3aed'},
+  {id:'quadratic', label:'Quadratic',   col:'#db2777'},
+  {id:'exp',       label:'Exponential', col:'#059669'},
+  {id:'hyperbola', label:'Hyperbola',   col:'#ea580c'},
+  {id:'circle',    label:'Circle',      col:'#b45309'},
+  {id:'semi',      label:'Semicircle',  col:'#dc2626'},
+  {id:'abs',       label:'|Abs value|', col:'#2563eb'},
+];
+function col(id){return TYPES.find(t=>t.id===id).col;}
+
+// Direct function evaluation (used by table + animation)
+function evalF(id,p,x){
+  switch(id){
+    case 'line':      return p.m*x+p.b;
+    case 'parabola':  return p.a*(x-p.h)**2+p.k;
+    case 'quadratic': return p.a*x*x+p.b*x+p.c;
+    case 'exp':       return p.base>0?p.a*Math.pow(p.base,x-p.h)+p.k:NaN;
+    case 'hyperbola': {const d=x-p.h;return ABS(d)<.001?NaN:p.a/d+p.k;}
+    case 'semi':      {const i=p.r**2-(x-p.h)**2;return i<0?NaN:p.k+(p.top>=.5?1:-1)*Math.sqrt(i);}
+    case 'abs':       return p.a*ABS(x-p.h)+p.k;
+    default:          return NaN;
+  }
+}
+
+const CFGS={
+  // ---- Line ----
+  line:{
+    ps:[{key:'m',label:'m — slope',min:-5,max:5,step:.1,def:1},{key:'b',label:'b — y-intercept',min:-8,max:8,step:.25,def:0}],
+    tpl:'y = mx + b',
+    eq(p){
+      const m=RND(p.m),b=RND(p.b);
+      if(m===0)return'y = '+D(p.b);
+      let s='y = '+(m===1?'':(m===-1?'−':DP(p.m)))+'x';
+      if(b>0)s+=' + '+D(p.b);else if(b<0)s+=' − '+DA(p.b);
+      return s;
+    },
+    desc:'A straight line. Slope m = rise ÷ run — positive rises left to right, negative falls. b is the y-intercept.',
+    facts(p){
+      const m=RND(p.m),b=RND(p.b);
+      return[['Slope',D(p.m)],['y-intercept','(0, '+D(p.b)+')'],
+             ['x-intercept',m!==0?'('+D(-p.b/p.m)+', 0)':'none — horizontal'],
+             ['Direction',m>0?'Increasing →':(m<0?'Decreasing →':'Constant →')]];
+    },
+    plot(p){const a=[];for(let x=-RNG;x<=RNG;x+=.05)a.push([x,p.m*x+p.b]);return[a];},
+    spec(p){
+      const s=[];
+      if(RND(p.m)!==0&&ABS(-p.b/p.m)<=RNG)s.push({x:-p.b/p.m,y:0,l:'('+D(-p.b/p.m)+', 0)'});
+      if(ABS(p.b)<=RNG)s.push({x:0,y:p.b,l:'(0, '+D(p.b)+')'});
+      return s;
+    },
+    asym(){return[];},
+    dr(){return{dom:null,rng:null};}
+  },
+  // ---- Parabola ----
+  parabola:{
+    ps:[{key:'a',label:'a — dilation',min:-3,max:3,step:.1,def:1},{key:'h',label:'h — horiz. shift',min:-6,max:6,step:.25,def:0},{key:'k',label:'k — vert. shift',min:-6,max:6,step:.25,def:0}],
+    tpl:'y = a(x − h)² + k',
+    eq(p){
+      const a=RND(p.a),h=RND(p.h),k=RND(p.k);
+      if(a===0)return'y = '+D(p.k);
+      let s='y = '+(a===1?'':(a===-1?'−':DP(p.a)));
+      s+=h===0?'x²':(h>0?'(x − '+DAP(p.h)+')²':'(x + '+DAP(p.h)+')²');
+      if(k>0)s+=' + '+D(p.k);else if(k<0)s+=' − '+DA(p.k);
+      return s;
+    },
+    desc:'Vertex form. (h, k) is the turning point — minimum when a > 0, maximum when a < 0. Larger |a| makes it narrower.',
+    facts(p){
+      const a=RND(p.a),h=RND(p.h),k=RND(p.k);
+      let r='No real x-intercepts';
+      if(p.a!==0){const d=-p.k/p.a;if(d>.0001){const sq=Math.sqrt(d);r='('+D(p.h-sq)+', 0) and ('+D(p.h+sq)+', 0)';}else if(ABS(d)<.001)r='('+D(p.h)+', 0) only';}
+      return[['Vertex','('+D(p.h)+', '+D(p.k)+')'],['Axis of symmetry','x = '+D(p.h)],['Opens',a>0?'Upward ↑':(a<0?'Downward ↓':'Flat (a=0)')],['x-intercepts',r]];
+    },
+    plot(p){const a=[];for(let x=-RNG;x<=RNG;x+=.05)a.push([x,p.a*(x-p.h)**2+p.k]);return[a];},
+    spec(p){return[{x:p.h,y:p.k,l:'V('+D(p.h)+', '+D(p.k)+')'}];},
+    asym(){return[];},
+    dr(p){const r=p.a===0?null:(p.a>0?[{lo:p.k,hi:null}]:[{lo:null,hi:p.k}]);return{dom:null,rng:r};}
+  },
+  // ---- Quadratic ----
+  quadratic:{
+    ps:[{key:'a',label:'a — x² coeff',min:-3,max:3,step:.1,def:1},{key:'b',label:'b — x coeff',min:-8,max:8,step:.5,def:0},{key:'c',label:'c — constant',min:-8,max:8,step:.5,def:0}],
+    tpl:'y = ax² + bx + c',
+    eq(p){
+      const a=RND(p.a),b=RND(p.b),c=RND(p.c);
+      if(a===0){
+        if(b===0)return'y = '+D(p.c);
+        let s='y = '+(b===1?'x':(b===-1?'−x':(b>0?DP(p.b)+'x':'−'+DAP(p.b)+'x')));
+        if(c>0)s+=' + '+D(p.c);else if(c<0)s+=' − '+DA(p.c);
+        return s;
+      }
+      let s='y = '+(a===1?'x²':(a===-1?'−x²':(a>0?DP(p.a)+'x²':'−'+DAP(p.a)+'x²')));
+      if(b>0)s+=' + '+DP(p.b)+'x';else if(b<0)s+=' − '+DAP(p.b)+'x';
+      if(c>0)s+=' + '+D(p.c);else if(c<0)s+=' − '+DA(p.c);
+      return s;
+    },
+    desc:'Standard form. Discriminant Δ = b² − 4ac: Δ > 0 two roots, Δ = 0 one root (tangent), Δ < 0 no real roots.',
+    facts(p){
+      if(p.a===0)return[['Note','a = 0: becomes linear']];
+      const disc=p.b*p.b-4*p.a*p.c,hx=RND(-p.b/(2*p.a)),hy=RND(p.a*hx*hx+p.b*hx+p.c);
+      let r;
+      if(disc>.001){const sq=Math.sqrt(disc);r='x = '+D((-p.b-sq)/(2*p.a))+' and '+D((-p.b+sq)/(2*p.a));}
+      else if(disc>-.001)r='x = '+D(hx)+' (repeated)';else r='No real roots';
+      return[['Vertex','('+D(hx)+', '+D(hy)+')'],['y-intercept','(0, '+D(p.c)+')'],['Discriminant Δ',D(disc)],['Roots',r]];
+    },
+    plot(p){const a=[];for(let x=-RNG;x<=RNG;x+=.05)a.push([x,p.a*x*x+p.b*x+p.c]);return[a];},
+    spec(p){
+      if(p.a===0)return[];
+      const hx=-p.b/(2*p.a),hy=p.a*hx*hx+p.b*hx+p.c;
+      const sp=[{x:hx,y:hy,l:'V('+D(hx)+', '+D(hy)+')'}];
+      const disc=p.b*p.b-4*p.a*p.c;
+      if(disc>=0){const sq=Math.sqrt(disc),r1=(-p.b+sq)/(2*p.a),r2=(-p.b-sq)/(2*p.a);
+        if(ABS(r1)<=RNG)sp.push({x:r1,y:0,l:''});
+        if(ABS(r2)<=RNG&&ABS(r1-r2)>.01)sp.push({x:r2,y:0,l:''});}
+      return sp;
+    },
+    asym(){return[];},
+    dr(p){
+      if(p.a===0)return{dom:null,rng:null};
+      const hx=-p.b/(2*p.a),hy=p.a*hx*hx+p.b*hx+p.c;
+      return{dom:null,rng:p.a>0?[{lo:hy,hi:null}]:[{lo:null,hi:hy}]};
+    }
+  },
+  // ---- Exponential ----
+  exp:{
+    ps:[{key:'a',label:'a — amplitude',min:-3,max:3,step:.1,def:1},{key:'base',label:'b — base (b>0)',min:.1,max:5,step:.1,def:2},{key:'h',label:'h — horiz. shift',min:-4,max:4,step:.25,def:0},{key:'k',label:'k — vert. shift',min:-5,max:5,step:.25,def:0}],
+    tpl:'y = a · b^(x−h) + k',
+    eq(p){
+      const a=RND(p.a),h=RND(p.h),k=RND(p.k);
+      let s='y = '+(a===1?'':(a===-1?'−':DP(p.a)+'·'))+DP(p.base);
+      if(h===0)s+='^x';else if(h>0)s+='^(x − '+DAP(p.h)+')';else s+='^(x + '+DAP(p.h)+')';
+      if(k>0)s+=' + '+D(p.k);else if(k<0)s+=' − '+DA(p.k);
+      return s;
+    },
+    desc:'b > 1 gives growth; 0 < b < 1 gives decay. y = k is a horizontal asymptote — never crossed. a stretches or reflects vertically.',
+    facts(p){
+      const yi=RND(p.a*Math.pow(p.base,-p.h)+p.k);
+      return[['Base b',D(p.base)+' — '+(p.base>1?'Growth':'Decay')],['Asymptote','y = '+D(p.k)],
+             ['y-intercept','(0, '+D(yi)+')'],['Domain','All real numbers'],['Range','y '+(p.a>0?'> ':'< ')+D(p.k)]];
+    },
+    plot(p){
+      const a=[];
+      for(let x=-RNG;x<=RNG;x+=.05){if(p.base<=0)continue;const y=p.a*Math.pow(p.base,x-p.h)+p.k;if(isFinite(y)&&ABS(y)<RNG*5)a.push([x,y]);}
+      return[a];
+    },
+    spec(){return[];},
+    asym(p){return[{t:'h',v:p.k}];},
+    dr(p){const r=p.a>0?[{lo:p.k,hi:null,olo:true}]:[{lo:null,hi:p.k,ohi:true}];return{dom:null,rng:r};}
+  },
+  // ---- Hyperbola ----
+  hyperbola:{
+    ps:[{key:'a',label:'a — scaling',min:-8,max:8,step:.25,def:1},{key:'h',label:'h — vert. asymptote',min:-6,max:6,step:.25,def:0},{key:'k',label:'k — horiz. asymptote',min:-6,max:6,step:.25,def:0}],
+    tpl:'y = a / (x − h) + k',
+    eq(p){
+      const h=RND(p.h),k=RND(p.k);
+      const xs=h===0?'x':(h>0?'(x − '+DAP(p.h)+')':'(x + '+DAP(p.h)+')');
+      let s='y = '+D(p.a)+'/'+xs;
+      if(k>0)s+=' + '+D(p.k);else if(k<0)s+=' − '+DA(p.k);
+      return s;
+    },
+    desc:'Two branches, vertical asymptote x = h and horizontal asymptote y = k. Also written xy = a when h = k = 0.',
+    facts(p){return[['Vert. asymptote','x = '+D(p.h)],['Horiz. asymptote','y = '+D(p.k)],
+                    ['Domain','x ≠ '+D(p.h)],['Range','y ≠ '+D(p.k)],['Centre','('+D(p.h)+', '+D(p.k)+')']];},
+    plot(p){
+      const L=[],R=[];
+      for(let x=-RNG;x<=RNG;x+=.02){const d=x-p.h;if(ABS(d)<.04)continue;const y=p.a/d+p.k;if(!isFinite(y)||ABS(y)>RNG*4)continue;(x<p.h?L:R).push([x,y]);}
+      return[L,R];
+    },
+    spec(){return[];},
+    asym(p){return[{t:'v',v:p.h},{t:'h',v:p.k}];},
+    dr(p){
+      return{
+        dom:[{lo:null,hi:p.h,ohi:true},{lo:p.h,hi:null,olo:true}],
+        rng:[{lo:null,hi:p.k,ohi:true},{lo:p.k,hi:null,olo:true}]
+      };
+    }
+  },
+  // ---- Circle ----
+  circle:{
+    ps:[{key:'h',label:'h — centre x',min:-5,max:5,step:.25,def:0},{key:'k',label:'k — centre y',min:-5,max:5,step:.25,def:0},{key:'r',label:'r — radius',min:.5,max:8,step:.25,def:3}],
+    tpl:'(x − h)² + (y − k)² = r²',
+    eq(p){
+      const h=RND(p.h),k=RND(p.k);
+      const xs=h===0?'x²':(h>0?'(x − '+DAP(p.h)+')²':'(x + '+DAP(p.h)+')²');
+      const ys=k===0?'y²':(k>0?'(y − '+DAP(p.k)+')²':'(y + '+DAP(p.k)+')²');
+      return xs+' + '+ys+' = '+D(p.r)+'²';
+    },
+    desc:'All points equidistant (r) from centre (h, k). Not a function — fails the vertical line test. Split into two semicircles to form functions.',
+    facts(p){return[['Centre','('+D(p.h)+', '+D(p.k)+')'],['Radius',D(p.r)],['Diameter',D(2*p.r)],
+                    ['Circumference',(2*Math.PI*p.r).toFixed(3)],['Area',(Math.PI*p.r*p.r).toFixed(3)]];},
+    plot(p){const a=[];for(let t=0;t<=2*Math.PI+.05;t+=.02)a.push([p.h+p.r*Math.cos(t),p.k+p.r*Math.sin(t)]);return[a];},
+    spec(p){return[{x:p.h,y:p.k,l:'('+D(p.h)+', '+D(p.k)+')',ctr:true}];},
+    asym(){return[];},
+    dr(p){return{dom:[{lo:p.h-p.r,hi:p.h+p.r}],rng:[{lo:p.k-p.r,hi:p.k+p.r}]};}
+  },
+  // ---- Semicircle ----
+  semi:{
+    ps:[{key:'h',label:'h — centre x',min:-5,max:5,step:.25,def:0},{key:'k',label:'k — centre y',min:-5,max:5,step:.25,def:0},{key:'r',label:'r — radius',min:.5,max:8,step:.25,def:3},{key:'top',label:'Half',min:0,max:1,step:1,def:1,toggle:true,tl:['Bottom half ◡','Top half ◠']}],
+    tpl:'y = k ± √(r² − (x − h)²)',
+    eq(p){
+      const h=RND(p.h),k=RND(p.k),pm=p.top>=.5?'':'−';
+      const xs=h===0?'x²':(h>0?'(x − '+DAP(p.h)+')²':'(x + '+DAP(p.h)+')²');
+      let s='y = '+pm+'√('+D(p.r)+'² − '+xs+')';
+      if(k>0)s+=' + '+D(p.k);else if(k<0)s+=' − '+DA(p.k);
+      return s;
+    },
+    desc:'Upper or lower half of a circle — this IS a function. Domain is restricted to [h−r, h+r]. Endpoints are marked.',
+    facts(p){
+      const T=p.top>=.5;
+      return[['Half',T?'Upper ◠':'Lower ◡'],['Centre','('+D(p.h)+', '+D(p.k)+')'],['Radius',D(p.r)],
+             ['Domain','['+D(p.h-p.r)+', '+D(p.h+p.r)+']'],
+             ['Range',T?'['+D(p.k)+', '+D(p.k+p.r)+']':'['+D(p.k-p.r)+', '+D(p.k)+']'],
+             ['Endpoints','('+D(p.h-p.r)+', '+D(p.k)+') and ('+D(p.h+p.r)+', '+D(p.k)+')']];
+    },
+    plot(p){
+      const a=[],s=p.top>=.5?1:-1;
+      for(let x=p.h-p.r;x<=p.h+p.r+.01;x+=.01){const i=p.r*p.r-(x-p.h)**2;if(i<0)continue;a.push([x,p.k+s*Math.sqrt(i)]);}
+      return[a];
+    },
+    spec(p){return[{x:p.h,y:p.k,l:'',ctr:true},{x:p.h-p.r,y:p.k,l:''},{x:p.h+p.r,y:p.k,l:''}];},
+    asym(){return[];},
+    dr(p){const T=p.top>=.5;return{dom:[{lo:p.h-p.r,hi:p.h+p.r}],rng:T?[{lo:p.k,hi:p.k+p.r}]:[{lo:p.k-p.r,hi:p.k}]};}
+  },
+  // ---- Abs value ----
+  abs:{
+    ps:[{key:'a',label:'a — slope factor',min:-4,max:4,step:.1,def:1},{key:'h',label:'h — horiz. shift',min:-6,max:6,step:.25,def:0},{key:'k',label:'k — vert. shift',min:-6,max:6,step:.25,def:0}],
+    tpl:'y = a|x − h| + k',
+    eq(p){
+      const a=RND(p.a),h=RND(p.h),k=RND(p.k);
+      if(a===0)return'y = '+D(p.k);
+      let s='y = '+(a===1?'':(a===-1?'−':DP(p.a)));
+      s+=h===0?'|x|':(h>0?'|x − '+DAP(p.h)+'|':'|x + '+DAP(p.h)+'|');
+      if(k>0)s+=' + '+D(p.k);else if(k<0)s+=' − '+DA(p.k);
+      return s;
+    },
+    desc:'V-shaped graph. Vertex (h, k) is the turning point. Positive a opens upward, negative opens downward. |a| controls steepness.',
+    facts(p){
+      const a=RND(p.a),h=RND(p.h),k=RND(p.k);
+      let xi='No x-intercepts';
+      if(p.a!==0){const d=-p.k/p.a;if(d>.0001)xi='('+D(p.h-d)+', 0) and ('+D(p.h+d)+', 0)';else if(ABS(d)<.001)xi='('+D(p.h)+', 0) only';}
+      return[['Vertex','('+D(p.h)+', '+D(p.k)+')'],['Opens',a>0?'Upward ↑':(a<0?'Downward ↓':'Flat (a=0)')],
+             ['Axis of symmetry','x = '+D(p.h)],['x-intercepts',xi]];
+    },
+    plot(p){const a=[];for(let x=-RNG;x<=RNG;x+=.05)a.push([x,p.a*ABS(x-p.h)+p.k]);return[a];},
+    spec(p){return[{x:p.h,y:p.k,l:'V('+D(p.h)+', '+D(p.k)+')'}];},
+    asym(){return[];},
+    dr(p){const r=p.a===0?null:(p.a>0?[{lo:p.k,hi:null}]:[{lo:null,hi:p.k}]);return{dom:null,rng:r};}
+  }
+};
+
+// ============================================================
+//  State
+// ============================================================
+let AID='line',PAR={};
+let OID=null,OPAR={};
+let showDR=true,showTbl=false;
+let animKey=null,animAF=null,animT0=null;
+
+function initP(id){const p={};CFGS[id].ps.forEach(pm=>p[pm.key]=pm.def);return p;}
+
+// ============================================================
+//  Canvas theme
+// ============================================================
+function TH(){
+  const dk=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches;
+  return dk?{bg:'#080c18',g1:'#0d1428',g5:'#111c30',ax:'#1c2d48',tk:'#263650',lb:'#304a68'}
+           :{bg:'#f0f4fc',g1:'#e4eaf5',g5:'#d4dcee',ax:'#a8b6cc',tk:'#6880a0',lb:'#4868a0'};
+}
+
+// ============================================================
+//  Domain / range axis bands
+// ============================================================
+function drawBand(ctx,T,clr,intervals,isX){
+  if(!intervals){
+    // All reals — dashed
+    ctx.save();ctx.strokeStyle=clr+'38';ctx.lineWidth=3;ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    if(isX){ctx.moveTo(tx(-RNG),ty(0));ctx.lineTo(tx(RNG),ty(0));}
+    else{ctx.moveTo(tx(0),ty(-RNG));ctx.lineTo(tx(0),ty(RNG));}
+    ctx.stroke();ctx.setLineDash([]);ctx.restore();
+    return;
+  }
+  intervals.forEach(({lo,hi,olo,ohi})=>{
+    const a=lo!==null?Math.max(-RNG,lo):-RNG,b=hi!==null?Math.min(RNG,hi):RNG;
+    if(a>=b)return;
+    ctx.save();ctx.strokeStyle=clr+'bb';ctx.lineWidth=5;
+    ctx.beginPath();
+    if(isX){ctx.moveTo(tx(a),ty(0));ctx.lineTo(tx(b),ty(0));}
+    else{ctx.moveTo(tx(0),ty(a));ctx.lineTo(tx(0),ty(b));}
+    ctx.stroke();
+    function endpt(v,open){
+      if(v===null||ABS(v)>RNG+.1)return;
+      const cx=isX?tx(v):tx(0),cy=isX?ty(0):ty(v);
+      ctx.beginPath();ctx.arc(cx,cy,4.5,0,2*Math.PI);
+      if(open){ctx.fillStyle=T.bg;ctx.fill();ctx.strokeStyle=clr+'cc';ctx.lineWidth=1.5;ctx.stroke();}
+      else{ctx.fillStyle=clr+'cc';ctx.fill();}
+    }
+    endpt(lo,olo);endpt(hi,ohi);
+    ctx.restore();
+  });
+}
+
+// ============================================================
+//  Draw
+// ============================================================
+function draw(){
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+  const cfg=CFGS[AID],c=col(AID),T=TH();
+  ctx.fillStyle=T.bg;ctx.fillRect(0,0,CS,CS);
+
+  // Grid
+  ctx.lineWidth=1;ctx.strokeStyle=T.g1;
+  for(let i=-RNG;i<=RNG;i++){
+    ctx.beginPath();ctx.moveTo(tx(i),0);ctx.lineTo(tx(i),CS);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,ty(i));ctx.lineTo(CS,ty(i));ctx.stroke();
+  }
+  ctx.strokeStyle=T.g5;
+  [-5,0,5].forEach(v=>{
+    ctx.beginPath();ctx.moveTo(tx(v),0);ctx.lineTo(tx(v),CS);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,ty(v));ctx.lineTo(CS,ty(v));ctx.stroke();
+  });
+  ctx.strokeStyle=T.ax;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,ty(0));ctx.lineTo(CS,ty(0));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(tx(0),0);ctx.lineTo(tx(0),CS);ctx.stroke();
+  ctx.fillStyle=T.tk;ctx.font='10px monospace';
+  for(let i=-8;i<=8;i+=2){
+    if(i===0)continue;
+    ctx.textAlign='center';ctx.fillText(i,tx(i),ty(0)+14);
+    ctx.textAlign='right';ctx.fillText(i,tx(0)-4,ty(i)+4);
+  }
+  ctx.fillStyle=T.lb;ctx.font='bold 11px monospace';
+  ctx.textAlign='center';ctx.fillText('x',CS-7,ty(0)-8);
+  ctx.textAlign='left';ctx.fillText('y',tx(0)+6,10);
+
+  // Domain / range bands
+  if(showDR){
+    const {dom,rng}=cfg.dr(PAR);
+    drawBand(ctx,T,c,dom,true);
+    drawBand(ctx,T,c,rng,false);
+    if(OID){
+      const {dom:od,rng:or}=CFGS[OID].dr(OPAR);
+      drawBand(ctx,T,col(OID),od,true);
+      drawBand(ctx,T,col(OID),or,false);
+    }
+  }
+
+  // Asymptotes
+  function asym(list,ac){
+    ctx.setLineDash([5,4]);ctx.strokeStyle=ac+'55';ctx.lineWidth=1.5;
+    list.forEach(a=>{
+      ctx.beginPath();
+      if(a.t==='v'){ctx.moveTo(tx(a.v),0);ctx.lineTo(tx(a.v),CS);}
+      else{ctx.moveTo(0,ty(a.v));ctx.lineTo(CS,ty(a.v));}
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+  }
+  asym(cfg.asym(PAR),c);
+  if(OID)asym(CFGS[OID].asym(OPAR),col(OID));
+
+  // Overlay (dashed)
+  if(OID){
+    const oc=col(OID);
+    ctx.strokeStyle=oc+'90';ctx.lineWidth=2;ctx.setLineDash([7,4]);
+    CFGS[OID].plot(OPAR).forEach(pts=>{
+      if(!pts.length)return;
+      ctx.beginPath();let dn=false;
+      pts.forEach(([x,y])=>{const cx=tx(x),cy=ty(y);if(cy<-300||cy>CS+300){dn=false;return;}dn?ctx.lineTo(cx,cy):(ctx.moveTo(cx,cy),dn=true);});
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+  }
+
+  // Primary (solid)
+  ctx.strokeStyle=c;ctx.lineWidth=2.5;
+  cfg.plot(PAR).forEach(pts=>{
+    if(!pts.length)return;
+    ctx.beginPath();let dn=false;
+    pts.forEach(([x,y])=>{const cx=tx(x),cy=ty(y);if(cy<-300||cy>CS+300){dn=false;return;}dn?ctx.lineTo(cx,cy):(ctx.moveTo(cx,cy),dn=true);});
+    ctx.stroke();
+  });
+
+  // Spec points
+  function spec(list,sc){
+    list.forEach(sp=>{
+      const cx=tx(sp.x),cy=ty(sp.y);
+      if(cx<-5||cx>CS+5||cy<-5||cy>CS+5)return;
+      ctx.beginPath();ctx.arc(cx,cy,sp.ctr?3.5:5,0,2*Math.PI);
+      if(sp.ctr){ctx.fillStyle='rgba(0,0,0,0)';ctx.fill();ctx.strokeStyle=sc;ctx.lineWidth=1.5;ctx.stroke();}
+      else{ctx.fillStyle=sc;ctx.fill();ctx.strokeStyle=T.bg;ctx.lineWidth=1.5;ctx.stroke();}
+      if(sp.l){ctx.fillStyle=sc;ctx.font='bold 10px monospace';ctx.textAlign='left';ctx.fillText(sp.l,cx+7,cy-5);}
+    });
+  }
+  spec(cfg.spec(PAR),c);
+  if(OID)spec(CFGS[OID].spec(OPAR),col(OID)+'99');
+}
+
+// ============================================================
+//  Table of values
+// ============================================================
+const TXS=[-5,-4,-3,-2,-1,0,1,2,3,4,5];
+function cellHTML(v){
+  if(v===null||!isFinite(v)||ABS(v)>9999)return'<td class="und">—</td>';
+  return'<td>'+D(v)+'</td>';
+}
+function renderTable(){
+  const wrap=document.getElementById('tbl-wrap');
+  if(!showTbl){wrap.classList.add('hidden');wrap.innerHTML='';return;}
+  wrap.classList.remove('hidden');
+  const c=col(AID),isCirc=(AID==='circle'),hasOv=(OID!==null),oc=OID?col(OID):'';
+  let h='<tr><th>x</th>';
+  if(isCirc)h+='<th style="color:'+c+'">y<sup>+</sup></th><th style="color:'+c+'">y<sup>−</sup></th>';
+  else h+='<th style="color:'+c+'">y</th>';
+  if(hasOv){
+    if(OID==='circle')h+='<th style="color:'+oc+'">y<sup>+</sup> (ov)</th><th style="color:'+oc+'">y<sup>−</sup> (ov)</th>';
+    else h+='<th style="color:'+oc+'">y (overlay)</th>';
+  }
+  h+='</tr>';
+  let rows='';
+  TXS.forEach(x=>{
+    rows+='<tr><td>'+D(x)+'</td>';
+    if(isCirc){
+      const i=PAR.r**2-(x-PAR.h)**2;
+      if(i<0)rows+='<td class="und">—</td><td class="und">—</td>';
+      else{const s=Math.sqrt(i);rows+=cellHTML(PAR.k+s)+cellHTML(PAR.k-s);}
+    }else{rows+=cellHTML(evalF(AID,PAR,x));}
+    if(hasOv){
+      if(OID==='circle'){
+        const i=OPAR.r**2-(x-OPAR.h)**2;
+        if(i<0)rows+='<td class="und">—</td><td class="und">—</td>';
+        else{const s=Math.sqrt(i);rows+=cellHTML(OPAR.k+s)+cellHTML(OPAR.k-s);}
+      }else{rows+=cellHTML(evalF(OID,OPAR,x));}
+    }
+    rows+='</tr>';
+  });
+  wrap.innerHTML='<div class="sec-hd">Table of values &nbsp;<span class="sec-badge">x = −5 to 5</span></div><table class="tbl"><thead>'+h+'</thead><tbody>'+rows+'</tbody></table>';
+}
+
+// ============================================================
+//  Animation
+// ============================================================
+function stopAnim(){
+  if(animAF){cancelAnimationFrame(animAF);animAF=null;}
+  if(animKey){
+    const b=document.querySelector('.anim-btn[data-k="'+animKey+'"]');
+    if(b){b.textContent='▶';b.style.cssText='';}
+  }
+  animKey=null;
+  document.getElementById('stop-anim').classList.add('hidden');
+}
+function startAnim(key){
+  stopAnim();
+  const pm=CFGS[AID].ps.find(p=>p.key===key);
+  if(!pm||pm.toggle)return;
+  animKey=key;animT0=performance.now();
+  const c=col(AID);
+  const b=document.querySelector('.anim-btn[data-k="'+key+'"]');
+  if(b){b.textContent='■';b.style.background=c+'22';b.style.borderColor=c;b.style.color=c;}
+  document.getElementById('stop-anim').classList.remove('hidden');
+  function step(now){
+    if(!animKey)return;
+    const t=(now-animT0)/1000,period=5;
+    PAR[key]=pm.min+(pm.max-pm.min)*(0.5-0.5*Math.cos(2*Math.PI*(t%period)/period));
+    const inp=document.querySelector('input[data-k="'+key+'"]');if(inp)inp.value=PAR[key];
+    const pv=document.getElementById('pv_'+key);if(pv)pv.textContent=D(PAR[key]);
+    document.getElementById('eq-live').textContent=CFGS[AID].eq(PAR);
+    document.getElementById('facts').innerHTML=fHTML(CFGS[AID].facts(PAR));
+    if(showTbl)renderTable();
+    draw();
+    animAF=requestAnimationFrame(step);
+  }
+  animAF=requestAnimationFrame(step);
+}
+
+// ============================================================
+//  UI helpers
+// ============================================================
+function fHTML(facts){
+  return facts.map(([k,v])=>'<div class="fr"><span class="fk">'+k+'</span><span class="fv">'+v+'</span></div>').join('');
+}
+function buildSliders(cfgId,par,cId,isOv){
+  const cfg=CFGS[cfgId],c=col(cfgId),sl=document.getElementById(cId);
+  sl.innerHTML='';
+  cfg.ps.forEach(pm=>{
+    const d=document.createElement('div');d.className='pm';
+    const isTop=par[pm.key]>=.5;
+    if(pm.toggle){
+      d.innerHTML=
+        '<div class="ptop"><span class="pname">'+pm.label+'</span>'+
+        '<span class="pval" style="color:'+c+'">'+(isTop?pm.tl[1]:pm.tl[0])+'</span></div>'+
+        '<button class="tglbtn" data-k="'+pm.key+'" data-ov="'+(isOv?1:0)+'">'+(isTop?'Switch to bottom half':'Switch to top half')+'</button>';
+    }else{
+      const ab=isOv?'':'<button class="anim-btn" data-k="'+pm.key+'" title="Animate (▶ = play, ■ = stop)">▶</button>';
+      d.innerHTML=
+        '<div class="ptop"><span class="pname">'+pm.label+'</span>'+
+        '<div class="pright"><span class="pval" id="pv_'+pm.key+'" style="color:'+c+'">'+D(par[pm.key])+'</span>'+ab+'</div></div>'+
+        '<input type="range" min="'+pm.min+'" max="'+pm.max+'" step="'+pm.step+'" value="'+par[pm.key]+'" style="accent-color:'+c+'" data-k="'+pm.key+'" data-ov="'+(isOv?1:0)+'">'+
+        '<div class="prange"><span>'+pm.min+'</span><span>'+pm.max+'</span></div>';
+    }
+    sl.appendChild(d);
+  });
+  if(!isOv){
+    sl.querySelectorAll('.anim-btn').forEach(b=>{
+      b.addEventListener('click',()=>{animKey===b.dataset.k?stopAnim():startAnim(b.dataset.k);});
+    });
+  }
+  sl.querySelectorAll('input[type=range]').forEach(el=>{
+    el.addEventListener('input',e=>{
+      const k=e.target.dataset.k,isO=e.target.dataset.ov==='1',v=parseFloat(e.target.value);
+      if(isO)OPAR[k]=v;else PAR[k]=v;
+      const pv=document.getElementById('pv_'+k);if(pv)pv.textContent=D(v);
+      document.getElementById('eq-live').textContent=CFGS[AID].eq(PAR);
+      document.getElementById('facts').innerHTML=fHTML(CFGS[AID].facts(PAR));
+      if(OID)document.getElementById('eq-ov').textContent=CFGS[OID].eq(OPAR);
+      if(showTbl)renderTable();
+      draw();
+    });
+  });
+  sl.querySelectorAll('.tglbtn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const k=b.dataset.k,isO=b.dataset.ov==='1';
+      if(isO)OPAR[k]=OPAR[k]>=.5?0:1;else PAR[k]=PAR[k]>=.5?0:1;
+      render();
+    });
+  });
+}
+
+// ============================================================
+//  Full UI update
+// ============================================================
+function updateUI(){
+  const cfg=CFGS[AID],c=col(AID);
+  const el=document.getElementById('eq-live');
+  el.textContent=cfg.eq(PAR);el.style.color=c;
+  document.getElementById('eq-tpl').textContent='template: '+cfg.tpl;
+  document.getElementById('eq-box').style.borderLeftColor=c;
+  document.getElementById('desc').textContent=cfg.desc;
+  document.getElementById('facts').innerHTML=fHTML(cfg.facts(PAR));
+  const eqOv=document.getElementById('eq-ov');
+  if(OID){eqOv.textContent=CFGS[OID].eq(OPAR);eqOv.style.color=col(OID);eqOv.style.display='';}
+  else eqOv.style.display='none';
+  document.getElementById('sec-name').textContent=TYPES.find(t=>t.id===AID).label;
+  buildSliders(AID,PAR,'sliders',false);
+  const ovSec=document.getElementById('ov-sec'),ovRst=document.getElementById('ov-rst');
+  if(OID){
+    ovSec.classList.remove('hidden');ovRst.classList.remove('hidden');
+    document.getElementById('ov-sec-name').textContent=TYPES.find(t=>t.id===OID).label;
+    buildSliders(OID,OPAR,'ov-sliders',true);
+  }else{ovSec.classList.add('hidden');ovRst.classList.add('hidden');}
+  // Highlight tabs
+  document.querySelectorAll('.tab').forEach(t=>{
+    const tc=col(t.dataset.id);
+    t.dataset.id===AID?(t.style.borderColor=tc,t.style.color=tc,t.style.background=tc+'18'):(t.style.borderColor='',t.style.color='',t.style.background='');
+  });
+  document.querySelectorAll('.ov-tab').forEach(t=>{
+    const id=t.dataset.id;
+    if(id==='none'){
+      !OID?(t.style.borderColor=c,t.style.color=c,t.style.background=c+'18'):(t.style.borderColor='',t.style.color='',t.style.background='');
+    }else{
+      const tc=col(id);
+      id===OID?(t.style.borderColor=tc,t.style.color=tc,t.style.background=tc+'18'):(t.style.borderColor='',t.style.color='',t.style.background='');
+    }
+  });
+  renderTable();
+}
+function render(){stopAnim();draw();updateUI();}
+
+// ============================================================
+//  Build static elements
+// ============================================================
+const tabEl=document.getElementById('tabs');
+TYPES.forEach(t=>{
+  const b=document.createElement('button');
+  b.className='tab';b.dataset.id=t.id;b.textContent=t.label;
+  b.addEventListener('click',()=>{AID=t.id;PAR=initP(t.id);render();});
+  tabEl.appendChild(b);
+});
+const ovTabEl=document.getElementById('ov-tabs');
+[{id:'none',label:'None'},...TYPES].forEach(t=>{
+  const b=document.createElement('button');
+  b.className='ov-tab';b.dataset.id=t.id;b.textContent=t.label;
+  b.addEventListener('click',()=>{
+    if(t.id==='none'){OID=null;OPAR={};}
+    else if(OID===t.id){OID=null;OPAR={};}
+    else{OID=t.id;OPAR=initP(t.id);}
+    render();
+  });
+  ovTabEl.appendChild(b);
+});
+document.getElementById('dr-cb').addEventListener('change',e=>{showDR=e.target.checked;draw();});
+document.getElementById('tbl-cb').addEventListener('change',e=>{showTbl=e.target.checked;renderTable();});
+document.getElementById('rst').addEventListener('click',()=>{PAR=initP(AID);render();});
+document.getElementById('ov-rst').addEventListener('click',()=>{if(OID){OPAR=initP(OID);render();}});
+document.getElementById('stop-anim').addEventListener('click',stopAnim);
+const cv=document.getElementById('cv');
+cv.addEventListener('mousemove',e=>{
+  const r=cv.getBoundingClientRect(),sx=cv.width/r.width,sy=cv.height/r.height;
+  const mx=RND((e.clientX-r.left)*sx/SC-RNG),my=RND(RNG-(e.clientY-r.top)*sy/SC);
+  document.getElementById('coords').textContent='('+mx+',  '+my+')';
+});
+cv.addEventListener('mouseleave',()=>{document.getElementById('coords').textContent='';});
+
+// ============================================================
+//  Init
+// ============================================================
+PAR=initP('line');
+render();
+</script>
+</body>
+</html>
